@@ -4,8 +4,6 @@ import { positionList } from "./positionList";
 import { getBestPit } from "../../../tires&pits/trackBestPit";
 import { getBestLap } from "../../../zones/laps/trackBestLap";
 import {
-  ApiQualyData,
-  ApiStandingsData,
   createQualyStandingsData,
   createRaceStandingsData,
   sendStandingsToApiWithRetry,
@@ -18,11 +16,14 @@ import { setStandingsRefreshHandler } from "./standingsRefresh";
 let apiRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 let apiRefreshInFlight = false;
 let pendingApiUpdate:
-  | { mode: GeneralGameMode.GENERAL_QUALY; data: ApiQualyData }
-  | { mode: GeneralGameMode.GENERAL_RACE; data: ApiStandingsData }
+  | { mode: GeneralGameMode.GENERAL_QUALY }
+  | { mode: GeneralGameMode.GENERAL_RACE }
   | null = null;
 let lastApiRefreshAt = 0;
 const LIVE_API_REFRESH_INTERVAL_MS = 1500;
+let standingsHtmlTimer: ReturnType<typeof setTimeout> | null = null;
+const STANDINGS_HTML_REFRESH_INTERVAL_MS = 750;
+let lastStandingsHtmlRefreshAt = 0;
 
 export interface StandingsRow {
   position: number;
@@ -362,10 +363,9 @@ function scheduleLiveApiRefresh() {
     return;
   }
 
-  pendingApiUpdate =
-    generalGameMode === GeneralGameMode.GENERAL_QUALY
-      ? { mode: GeneralGameMode.GENERAL_QUALY, data: createQualyStandingsData() }
-      : { mode: GeneralGameMode.GENERAL_RACE, data: createRaceStandingsData() };
+  pendingApiUpdate = generalGameMode === GeneralGameMode.GENERAL_QUALY
+    ? { mode: GeneralGameMode.GENERAL_QUALY }
+    : { mode: GeneralGameMode.GENERAL_RACE };
   schedulePendingApiUpdate();
 }
 
@@ -393,10 +393,13 @@ function schedulePendingApiUpdate() {
     pendingApiUpdate = null;
     lastApiRefreshAt = Date.now();
     try {
-      const sent =
-        update.mode === GeneralGameMode.GENERAL_QUALY
-          ? await sendQualyToApiWithRetry(3, update.data)
-          : await sendStandingsToApiWithRetry(3, update.data);
+      // Build the snapshot at send time so game ticks only mark it dirty.
+      // This also ensures a queued update contains the latest standings.
+      const sent = update.mode !== generalGameMode
+        ? true
+        : update.mode === GeneralGameMode.GENERAL_QUALY
+          ? await sendQualyToApiWithRetry(3, createQualyStandingsData())
+          : await sendStandingsToApiWithRetry(3, createRaceStandingsData());
       if (!sent) console.error("Live standings update was not accepted by Vercel");
     } catch (err) {
       console.error("Failed to send live standings to Vercel:", err);
@@ -408,13 +411,31 @@ function schedulePendingApiUpdate() {
 }
 
 setStandingsRefreshHandler(() => {
-  try {
-    saveStandingsHtml();
-  } catch (err) {
-    console.error("Failed to refresh standings HTML:", err);
-  }
+  scheduleStandingsHtmlRefresh();
   scheduleLiveApiRefresh();
 });
+
+function scheduleStandingsHtmlRefresh() {
+  if (standingsHtmlTimer) return;
+
+  const delay = Math.max(
+    0,
+    STANDINGS_HTML_REFRESH_INTERVAL_MS - (Date.now() - lastStandingsHtmlRefreshAt),
+  );
+  standingsHtmlTimer = setTimeout(() => {
+    standingsHtmlTimer = null;
+    lastStandingsHtmlRefreshAt = Date.now();
+    try {
+      const out = path.resolve(__dirname, "..", "..", "..", "standings.html");
+      const html = generateStandingsHtml();
+      void fs.promises.writeFile(out, html, { encoding: "utf8" }).catch((err) => {
+        console.error("Failed to refresh standings HTML:", err);
+      });
+    } catch (err) {
+      console.error("Failed to refresh standings HTML:", err);
+    }
+  }, delay);
+}
 
 /**
  * Send current standings to the API without saving HTML file

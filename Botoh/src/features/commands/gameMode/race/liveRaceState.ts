@@ -1,22 +1,18 @@
 import { playerList } from "../../../changePlayerState/playerList";
-import { getRunningPlayers, vectorSpeed } from "../../../utils";
+import { getRunningPlayers } from "../../../utils";
 
 export interface LiveTelemetryDriver {
   id: number;
   name: string;
   team: string | null;
-  speed: number;
   currentLap: number;
   currentSector: number;
-  currentLapTime: number;
-  currentSectorTime: number;
   lastLapTime: number | null;
   bestLapTime: number | null;
   bestSectorTimes: number[];
   tire: string;
   tireWear: number;
   lapsOnCurrentTire: number;
-  drs: boolean;
   ers: number;
   fuel: number;
   inPitlane: boolean;
@@ -70,11 +66,8 @@ export function captureLiveRaceData(
       id: p.id,
       name: p.name,
       team: data.leagueScuderia,
-      speed: vectorSpeed(disc.xspeed, disc.yspeed),
       currentLap: data.currentLap,
       currentSector: data.currentSector,
-      currentLapTime: data.lapTime,
-      currentSectorTime: data.sectorTimeCounter,
       lastLapTime: data.lapTimes.length ? data.lapTimes[data.lapTimes.length - 1] : null,
       bestLapTime:
         Number.isFinite(data.bestTime) && data.bestTime < Number.MAX_VALUE
@@ -86,7 +79,6 @@ export function captureLiveRaceData(
       tire: String(data.tires),
       tireWear: data.wear,
       lapsOnCurrentTire: data.lapsOnCurrentTire,
-      drs: data.drs,
       ers: data.kers,
       fuel: data.gas,
       inPitlane: data.inPitlane,
