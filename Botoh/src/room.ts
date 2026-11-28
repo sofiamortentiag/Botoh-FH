@@ -61,7 +61,7 @@ export const roomPromise: Promise<any> = HaxballJS().then((HBInit: any) => {
     maxPlayers: maxPlayers,
     password: roomPassword ?? undefined,
     token:
-      process.env.HAXBALL_TOKEN ?? "thr1.AAAAAGr2LzQ-9dCIYEk5Qg.DtXqaeF5fZk",
+      process.env.HAXBALL_TOKEN ?? "thr1.AAAAAGsKJHtzYdERvX4Cjg.pvWAdBMnTPo",
     geo: getGeo(),
   });
 
