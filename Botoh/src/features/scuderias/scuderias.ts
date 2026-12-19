@@ -14,8 +14,6 @@ import { RedBull } from "./scuderia/redBull";
 import { Lotus } from "./scuderia/lotus";
 import { Alpine } from "./scuderia/alpine";
 
-export type ScuderiaSeries = "WEC" | "F2";
-
 export interface leagueScuderia {
   name: string;
   tag: string;
@@ -25,7 +23,6 @@ export interface leagueScuderia {
   batery?: Batery;
   suspension?: Suspension;
   pitCrew?: PitCrew;
-  series?: ScuderiaSeries;
 }
 
 export const leagueScuderia: { [key: string]: leagueScuderia } = {
