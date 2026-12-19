@@ -96,7 +96,7 @@ function calculateSlipstream(
 
   const finalSlipstream = Math.min(
     gameMode !== GameMode.INDY ? playerMaxSlipstream : playerMaxSlipstream / 2,
-    minSlipstream / 100
+    minSlipstream / 200
   );
 
   // console.log(`\n Final slipstream to the player ${player.p.id}: ${finalSlipstream.toFixed(5)}\n`);
